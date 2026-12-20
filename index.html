@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a3a">
+<title>С Новым Годом! 🎄</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    min-height: 100dvh;               /* корректная высота в Safari на iPhone */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, 'SF Pro Display', 'Segoe UI', sans-serif;
+    color: #fff;
+    text-align: center;
+    padding: 20px;
+    padding-top: max(20px, env(safe-area-inset-top));
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    padding-left: max(20px, env(safe-area-inset-left));
+    padding-right: max(20px, env(safe-area-inset-right));
+
+    /* === ФОН: картинка === */
+    background-image:
+      linear-gradient(rgba(11, 26, 58, 0.55), rgba(0, 0, 0, 0.65)),
+      url('bg.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+
+    /* Запасной градиент, если картинки нет */
+    background-color: #0b1a3a;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 560px;
+    padding: 36px 28px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 28px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 0 60px rgba(255, 215, 0, 0.12);
+    animation: fadeIn 1.2s ease;
+  }
+
+  h1 {
+    font-size: clamp(26px, 7vw, 44px);
+    line-height: 1.2;
+    background: linear-gradient(90deg, #ffd700, #ff6b6b, #4ecdc4);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin-bottom: 8px;
+    animation: glow 2s ease-in-out infinite alternate;
+  }
+
+  /* === Кнопка «Открой меня» === */
+  #openBtn {
+    margin-top: 24px;
+    padding: 16px 34px;
+    font-size: clamp(16px, 4.5vw, 20px);
+    font-weight: 600;
+    color: #0b1a3a;
+    background: linear-gradient(135deg, #ffd700, #ffb347);
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    box-shadow: 0 6px 24px rgba(255, 215, 0, 0.45);
+    transition: transform 0.15s ease, box-shadow 0.2s ease;
+    min-height: 56px;               /* удобная тач-зона */
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #openBtn:active { transform: scale(0.96); }
+
+  /* Дрожание кнопки */
+  #openBtn.shake {
+    animation: shake 0.5s ease;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0) rotate(0); }
+    15% { transform: translateX(-8px) rotate(-2deg); }
+    30% { transform: translateX(8px) rotate(2deg); }
+    45% { transform: translateX(-6px) rotate(-1.5deg); }
+    60% { transform: translateX(6px) rotate(1.5deg); }
+    80% { transform: translateX(-3px) rotate(-0.5deg); }
+  }
+
+  /* === Текст-поздравление === */
+  #messages {
+    margin-top: 8px;
+    min-height: 10px;
+  }
+  .msg {
+    font-size: clamp(16px, 4.3vw, 20px);
+    line-height: 1.55;
+    color: #f0f0f0;
+    margin: 14px 0;
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  }
+  .msg.show { opacity: 1; transform: translateY(0); }
+
+  .signature {
+    font-style: italic;
+    font-weight: 600;
+    color: #ffd700;
+    font-size: clamp(17px, 4.6vw, 22px);
+    text-shadow: 0 0 16px rgba(255, 215, 0, 0.5);
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes glow {
+    from { filter: drop-shadow(0 0 5px rgba(255, 215, 0, 0.5)); }
+    to { filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.9)); }
+  }
+
+  /* Снежинки */
+  .snowflake {
+    position: fixed;
+    top: -10px;
+    color: #fff;
+    pointer-events: none;
+    animation: fall linear infinite;
+    z-index: 1;
+  }
+  @keyframes fall {
+    to { transform: translateY(110dvh) rotate(360deg); }
+  }
+</style>
+</head>
+<body>
+
+  <div class="card">
+    <h1>🎄 С Новым Годом! 🎄</h1>
+
+    <button id="openBtn">Открой меня</button>
+
+    <div id="messages"></div>
+  </div>
+
+<script>
+  // === Снежинки ===
+  const chars = ['❄', '❅', '❆', '•', '*'];
+  for (let i = 0; i < 40; i++) {
+    const s = document.createElement('div');
+    s.className = 'snowflake';
+    s.textContent = chars[Math.floor(Math.random() * chars.length)];
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.animationDuration = (Math.random() * 5 + 6) + 's';
+    s.style.animationDelay = Math.random() * 6 + 's';
+    s.style.fontSize = (Math.random() * 18 + 10) + 'px';
+    s.style.opacity = Math.random() * 0.6 + 0.25;
+    document.body.appendChild(s);
+  }
+
+  // === Текст поздравления ===
+  const messages = [
+    "Пусть этот год принесет тебе многа деняг (на Японию)",
+    "Крепкого здоровья и побольше Помело Александорсона",
+    "Страстной любви с аниме девочками (а может и мальчиками, если они выйдут)",
+    "Творческих успехов и роста в работе",
+    "С любовью, твой Бубу"
+  ];
+
+  const btn = document.getElementById('openBtn');
+  const container = document.getElementById('messages');
+
+  btn.addEventListener('click', () => {
+    btn.classList.add('shake');
+    btn.disabled = true;
+
+    // Ждём окончания дрожания (0.5с)
+    setTimeout(() => {
+      btn.style.display = 'none';          // убираем кнопку
+      showMessages();
+    }, 500);
+  });
+
+  function showMessages() {
+    messages.forEach((text, i) => {
+      setTimeout(() => {
+        const p = document.createElement('p');
+        p.className = 'msg' + (i === messages.length - 1 ? ' signature' : '');
+        p.textContent = text;
+        container.appendChild(p);
+        // Запускаем плавное появление
+        requestAnimationFrame(() => p.classList.add('show'));
+      }, i * 1600);                         // интервал между строками
+    });
+  }
+</script>
+</body>
+</html>
