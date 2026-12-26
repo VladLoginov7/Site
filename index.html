@@ -11,7 +11,7 @@
   html, body {
     height: 100%;
     overflow: hidden;
-    touch-action: none;          /* чтобы свайп по экрану не скроллил страницу в игре */
+    touch-action: none;
   }
 
   body {
@@ -37,7 +37,6 @@
     pointer-events: none;
   }
 
-  /* Снежинки в игре */
   .gsnow {
     position: absolute;
     top: -20px;
@@ -49,7 +48,6 @@
     to { transform: translateY(110dvh) rotate(360deg); }
   }
 
-  /* HUD */
   #hud {
     position: absolute;
     top: max(16px, env(safe-area-inset-top));
@@ -95,7 +93,6 @@
     font-weight: 400;
   }
 
-  /* Падающие подарки */
   .falling-gift {
     position: absolute;
     font-size: clamp(30px, 9vw, 44px);
@@ -106,7 +103,6 @@
     pointer-events: none;
   }
 
-  /* Медведь Дуду */
   #bear {
     position: absolute;
     bottom: max(24px, env(safe-area-inset-bottom));
@@ -122,7 +118,6 @@
     font-size: clamp(56px, 16vw, 82px);
     line-height: 1;
     filter: drop-shadow(0 6px 16px rgba(0,0,0,0.5));
-    transition: none;
   }
   #bear .emoji {
     display: block;
@@ -139,7 +134,6 @@
     100% { transform: scale(1); }
   }
 
-  /* Всплывающий «+1» */
   .plus-one {
     position: absolute;
     font-size: 20px;
@@ -155,7 +149,6 @@
     100% { opacity: 0; transform: translateY(-60px) scale(1.3); }
   }
 
-  /* Затемнение при победе */
   #gameWin {
     position: absolute;
     inset: 0;
@@ -278,6 +271,38 @@
     margin-top: 16px;
   }
 
+  /* ===== РЕСТОРАН ===== */
+  #restaurantWrap {
+    margin-top: 22px;
+    opacity: 0;
+    transform: translateY(20px) scale(0.85);
+    transition: opacity 0.8s ease, transform 0.8s cubic-bezier(.2,.8,.2,1);
+  }
+  #restaurantWrap.show { opacity: 1; transform: translateY(0) scale(1); }
+
+  #restaurantText {
+    font-size: clamp(24px, 7vw, 40px);
+    font-weight: 800;
+    line-height: 1.15;
+    background: linear-gradient(90deg, #ffd700, #ff9a3c, #ffd700);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 30px rgba(255, 215, 0, 0.35);
+    animation: restaurantShine 3s linear infinite, restaurantPop 0.8s ease;
+    padding: 4px 0;
+  }
+  @keyframes restaurantShine {
+    to { background-position: 200% center; }
+  }
+  @keyframes restaurantPop {
+    0%   { transform: scale(0.5) rotate(-6deg); opacity: 0; }
+    60%  { transform: scale(1.1) rotate(2deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+  }
+
+  /* ===== ПОДАРОК ===== */
   #giftWrap {
     margin-top: 22px;
     opacity: 0;
@@ -385,6 +410,14 @@
       <h1>🎄 С Новым Годом! 🎄</h1>
       <button id="openBtn" class="btn">Открой меня</button>
       <div id="messages"></div>
+
+      <!-- Ресторан (появляется по кнопке «Так какой же подарок?!») -->
+      <div id="restaurantWrap">
+        <h2 id="restaurantText">🍽️ Поход в ресторан 🍽️</h2>
+        <button id="moreBtn" class="btn hidden">А ещё…</button>
+      </div>
+
+      <!-- Финальная картинка + подпись -->
       <div id="giftWrap">
         <div class="gift-frame">
           <div class="garland" id="garland"></div>
@@ -392,6 +425,7 @@
         </div>
         <p class="msg signature" id="signatureText">С любовью, твой Бубу</p>
       </div>
+
       <button id="nextBtn" class="btn hidden">Что же там дальше?</button>
     </div>
   </div>
@@ -409,18 +443,17 @@
   const scoreEl  = document.getElementById('score');
   const winEl    = document.getElementById('gameWin');
 
-  const TARGET   = 10;          // сколько подарков нужно поймать
+  const TARGET   = 10;
   let score      = 0;
   let caught     = 0;
   let running    = true;
   let bearX      = window.innerWidth / 2;
   let bearWidth  = 80;
-  const gifts    = [];          // активные подарки
+  const gifts    = [];
   const giftEmoji = ['🎁','🎀','🧸','🍬','🎄','⭐'];
   let lastSpawn  = 0;
-  const SPAWN_EVERY = 550;      // мс между подарками (уменьшается по мере игры)
+  const SPAWN_EVERY = 550;
 
-  // --- Снежинки внутри игры ---
   const flakeChars = ['❄','❅','❆','•','*'];
   for (let i = 0; i < 30; i++) {
     const s = document.createElement('div');
@@ -434,62 +467,46 @@
     game.appendChild(s);
   }
 
-  // --- Размер медведя ---
-  function measureBear() {
-    bearWidth = bear.offsetWidth || 80;
-  }
+  function measureBear() { bearWidth = bear.offsetWidth || 80; }
   measureBear();
   window.addEventListener('resize', () => {
     measureBear();
     bearX = Math.min(bearX, window.innerWidth - bearWidth);
   });
 
-  // --- Управление ---
   function moveBear(x) {
     bearX = Math.max(0, Math.min(window.innerWidth - bearWidth, x - bearWidth / 2));
     bear.style.transform = `translateX(${bearX}px)`;
   }
-  // начальная позиция
   moveBear(window.innerWidth / 2);
 
-  // Палец / мышь
-  game.addEventListener('pointermove', (e) => {
-    if (!running) return;
-    moveBear(e.clientX);
-  }, { passive: true });
-  game.addEventListener('touchmove', (e) => {
-    if (!running) return;
-    moveBear(e.touches[0].clientX);
-  }, { passive: true });
+  game.addEventListener('pointermove', (e) => { if (running) moveBear(e.clientX); }, { passive: true });
+  game.addEventListener('touchmove', (e) => { if (running) moveBear(e.touches[0].clientX); }, { passive: true });
 
-  // Стрелки (десктоп)
   const keys = {};
   window.addEventListener('keydown', (e) => { keys[e.key] = true; });
   window.addEventListener('keyup',   (e) => { keys[e.key] = false; });
   function handleKeys(dt) {
-    const speed = 0.6; // px за мс
+    const speed = 0.6;
     if (keys['ArrowLeft']  || keys['a'] || keys['A']) moveBear(bearX + bearWidth/2 - speed * dt);
     if (keys['ArrowRight'] || keys['d'] || keys['D']) moveBear(bearX + bearWidth/2 + speed * dt);
   }
 
-  // --- Спавн подарков ---
   function spawnGift() {
     const el = document.createElement('div');
     el.className = 'falling-gift';
     el.textContent = giftEmoji[Math.floor(Math.random() * giftEmoji.length)];
-    const size = 34 + Math.random() * 14;          // px
+    const size = 34 + Math.random() * 14;
     el.style.fontSize = size + 'px';
     const x = size + Math.random() * (window.innerWidth - size * 2);
     el.style.left = x + 'px';
     el.style.top  = '-60px';
     game.appendChild(el);
 
-    // скорость падения: чем больше поймано, тем быстрее
-    const speed = 0.10 + caught * 0.012 + Math.random() * 0.05; // px за мс
+    const speed = 0.10 + caught * 0.012 + Math.random() * 0.05;
     gifts.push({ el, x, y: -60, size, speed });
   }
 
-  // --- Искры в игре ---
   function gameSpark(x, y) {
     for (let i = 0; i < 10; i++) {
       const sp = document.createElement('div');
@@ -507,13 +524,11 @@
     }
   }
 
-  // --- Попадание ---
   function catchGift(g) {
     const bx = bearX, bw = bearWidth;
-    const by = window.innerHeight - bearWidth - 20; // примерная верхняя граница медведя
+    const by = window.innerHeight - bearWidth - 20;
     const cx = g.x + g.size / 2;
     const cy = g.y + g.size / 2;
-    // хитбокс медведя чуть меньше визуального
     const hit = 0.38;
     return (
       cx > bx + bw * (0.5 - hit) &&
@@ -542,15 +557,12 @@
     bear.classList.add('catch');
     gameSpark(g.x + g.size/2, g.y + g.size/2);
     showPlusOne(g.x + g.size/2, g.y);
-
     if (caught >= TARGET) winGame();
   }
 
-  // --- Победа ---
   function winGame() {
     running = false;
     winEl.classList.add('show');
-    // салют из искр
     for (let k = 0; k < 4; k++) {
       setTimeout(() => {
         gameSpark(window.innerWidth * (0.2 + Math.random() * 0.6),
@@ -559,35 +571,28 @@
     }
     setTimeout(() => {
       game.classList.add('hide');
-      // показать основной сайт
       document.getElementById('mainSite').classList.add('visible');
-      document.body.style.overflowY = 'auto';       // разрешаем скролл сайта
-      // убрать игру из DOM через секунду
+      document.body.style.overflowY = 'auto';
       setTimeout(() => game.remove(), 900);
     }, 900);
   }
 
-  // --- Игровой цикл ---
   let lastT = performance.now();
   function loop(t) {
     if (!running) return;
     const dt = t - lastT;
     lastT = t;
-
     handleKeys(dt);
 
-    // спавн
     if (t - lastSpawn > SPAWN_EVERY - caught * 15) {
       spawnGift();
       lastSpawn = t;
     }
 
-    // движение подарков
     for (let i = gifts.length - 1; i >= 0; i--) {
       const g = gifts[i];
       g.y += g.speed * dt;
       g.el.style.transform = `translateY(${g.y}px) rotate(${g.y * 0.05}deg)`;
-
       if (catchGift(g)) {
         g.el.remove();
         gifts.splice(i, 1);
@@ -597,7 +602,6 @@
         gifts.splice(i, 1);
       }
     }
-
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
@@ -607,7 +611,6 @@
    ЧАСТЬ 2. ОСНОВНОЙ САЙТ
    ===================================================== */
 (function initMainSite() {
-  // Снежинки сайта
   const flakeChars = ['❄', '❅', '❆', '•', '*'];
   for (let i = 0; i < 35; i++) {
     const s = document.createElement('div');
@@ -621,7 +624,6 @@
     document.body.appendChild(s);
   }
 
-  // Гирлянда
   function buildGarland() {
     const g = document.getElementById('garland');
     g.innerHTML = '';
@@ -645,7 +647,6 @@
   }
   buildGarland();
 
-  // Искры
   function spawnSparks(count = 30) {
     for (let i = 0; i < count; i++) {
       const sp = document.createElement('div');
@@ -684,7 +685,6 @@
   }
   setInterval(ambientSparks, 250);
 
-  // Логика текста
   const messages = [
     "Пусть этот год принесет тебе многа деняг (на Японию)",
     "Крепкого здоровья и побольше Помело Александорсона",
@@ -692,12 +692,14 @@
     "Творческих успехов и роста в работе"
   ];
 
-  const openBtn   = document.getElementById('openBtn');
-  const nextBtn   = document.getElementById('nextBtn');
-  const container = document.getElementById('messages');
-  const giftWrap  = document.getElementById('giftWrap');
-  const signature = document.getElementById('signatureText');
-  const audio     = document.getElementById('bgMusic');
+  const openBtn        = document.getElementById('openBtn');
+  const nextBtn        = document.getElementById('nextBtn');
+  const moreBtn        = document.getElementById('moreBtn');
+  const container      = document.getElementById('messages');
+  const restaurantWrap = document.getElementById('restaurantWrap');
+  const giftWrap       = document.getElementById('giftWrap');
+  const signature      = document.getElementById('signatureText');
+  const audio          = document.getElementById('bgMusic');
 
   let step = 0;
   let started = false;
@@ -707,7 +709,6 @@
     started = true;
     audio.volume = 0.55;
     audio.play().catch(() => {});
-
     openBtn.classList.add('shake');
     openBtn.disabled = true;
     setTimeout(() => {
@@ -734,18 +735,34 @@
     step++;
     if (step === messages.length) {
       nextBtn.textContent = 'Так какой же подарок?!';
-      nextBtn.onclick = showGift;
+      nextBtn.onclick = showRestaurant;
     }
   }
 
-  function showGift() {
+  // Показываем «Поход в ресторан» + кнопку «А ещё…»
+  function showRestaurant() {
     nextBtn.classList.add('hidden');
-    giftWrap.classList.add('show');
-    setTimeout(() => signature.classList.add('show'), 400);
-    spawnSparks(60);
-    setTimeout(() => spawnSparks(50), 400);
-    setTimeout(() => spawnSparks(40), 800);
+    restaurantWrap.classList.add('show');
+    spawnSparks(50);
+    setTimeout(() => {
+      moreBtn.classList.remove('hidden');
+      spawnSparks(20);
+    }, 600);
   }
+
+  // По «А ещё…» — картинка с Бубу и Дуду + подпись
+  moreBtn.addEventListener('click', () => {
+    moreBtn.classList.add('shake');
+    setTimeout(() => moreBtn.classList.remove('shake'), 500);
+    setTimeout(() => {
+      moreBtn.classList.add('hidden');
+      giftWrap.classList.add('show');
+      setTimeout(() => signature.classList.add('show'), 400);
+      spawnSparks(60);
+      setTimeout(() => spawnSparks(50), 400);
+      setTimeout(() => spawnSparks(40), 800);
+    }, 400);
+  });
 })();
 </script>
 </body>
